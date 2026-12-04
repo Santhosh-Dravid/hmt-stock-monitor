@@ -5,7 +5,12 @@ on:
     # Every 5 minutes. GitHub's minimum is 5 min and runs may be delayed
     # under load — fine for restock alerts.
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}   # lets you run it manually from the Actions tab
+  workflow_dispatch:                      # CHANGE 1: was "workflow_dispatch: {}"
+      inputs:
+        test_notify:
+          description: "Send a test alert instead of a normal check"
+          type: boolean
+          default: false   # lets you run it manually from the Actions tab
 
 # Allow the workflow to commit the updated state.json back to the repo
 permissions:
@@ -36,7 +41,12 @@ jobs:
           HMT_TG_TOKEN: ${{ secrets.HMT_TG_TOKEN }}
           HMT_TG_CHAT_ID: ${{ secrets.HMT_TG_CHAT_ID }}
           HMT_DESKTOP_NOTIFICATION: "false"   # no desktop on a server
-        run: python hmt_stock_monitor.py --once
+        run: |                                # CHANGE 2: was "run: python hmt_stock_monitor.py --once"
+            if [ "${{ inputs.test_notify }}" = "true" ]; then
+              python hmt_stock_monitor.py --simulate-restock
+            else
+              python hmt_stock_monitor.py --once
+            fi
 
       - name: Persist state
         if: always()
