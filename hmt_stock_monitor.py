@@ -195,7 +195,8 @@ def fetch_smartbiz(w: dict) -> list[dict]:
                 "key": f"smartbiz:{sku}",
                 "name": name,
                 "price": p.get("sellingPrice"),
-                "url": f"{SMARTBIZ_STORE}/product/{pid}/{name.replace(' ', '%20')}",
+                # /product/<id> opens the product; appending the name returns 404
+                "url": f"{SMARTBIZ_STORE}/product/{pid}",
                 "in_stock": in_stock,
             })
         if len(batch) < size:
@@ -230,7 +231,7 @@ def fetch_hmtwatches_in(w: dict) -> list[dict]:
     out: list[dict] = []
     for idx, c in enumerate(cards):
         mname = re.search(r'class="bc_p_name"[^>]*>\s*<span>\s*(.*?)\s*</span>', c, re.DOTALL)
-        name = re.sub(r"\s+", " ", mname.group(1)).strip() if mname else "Unknown"
+        name = html.unescape(re.sub(r"\s+", " ", mname.group(1)).strip()) if mname else "Unknown"
         mprice = re.search(r"RS\.?\s*([0-9,]+)", c, re.I)
         price = int(mprice.group(1).replace(",", "")) if mprice else None
         mimg = re.search(r"all_images/([0-9]+)\.(?:jpg|jpeg|png|webp)", c, re.I)
@@ -240,11 +241,15 @@ def fetch_hmtwatches_in(w: dict) -> list[dict]:
         key = f"hmtin:{img_id}" if img_id else f"hmtin:{name}|{price}|{idx}"
         # in stock = NO out-of-stock/coming-soon marker on the card
         oos = ("outofstock" in c.lower()) or ("coming soon" in c.lower())
+        # per-product page link (e.g. /product-1224-hmt-mens-tareeq-...);
+        # fall back to the listing page if the card has no link
+        hrefs = re.findall(r'href\s*=\s*"(https://www\.hmtwatches\.in/product[^"]+)"', c)
+        link = hrefs[0] if hrefs else f"{HMTIN_BASE}/mens"
         out.append({
             "key": key,
             "name": name,
             "price": price,
-            "url": f"{HMTIN_BASE}/mens",
+            "url": link,
             "in_stock": not oos,
         })
     return out
@@ -322,11 +327,27 @@ def notify_desktop(cfg: dict, title: str, body: str) -> bool:
         return False
 
 
+def full_name_from_page(url: str) -> str | None:
+    """hmtwatches.in lists truncated names ('HMT Men's Tareeq A..'); the product
+    page has the full one in <h3 class="product-title">."""
+    try:
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=20)
+        r.raise_for_status()
+        m = re.search(r'<h3[^>]*class="product-title"[^>]*>(.*?)</h3>', r.text, re.S)
+        if m:
+            return html.unescape(re.sub(r"\s+", " ", m.group(1))).strip() or None
+    except requests.RequestException as e:
+        log(f"full-name lookup failed for {url}: {e}")
+    return None
+
+
 def send_restock_alert(cfg: dict, watcher_name: str, newly: list[dict]) -> None:
     lines = [f"<b>🟢 HMT restock — {html.escape(watcher_name)}</b>", ""]
     plain = []
     for p in newly:
-        name = p.get("name", "Unknown")
+        name = html.unescape(p.get("name", "Unknown"))
+        if name.endswith("..") and "hmtwatches.in/product" in p.get("url", ""):
+            name = full_name_from_page(p["url"]) or name
         price = p.get("price")
         price_s = f"₹{int(price)}" if isinstance(price, (int, float)) else ""
         url = p.get("url", "")
