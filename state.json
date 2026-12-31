@@ -1,7 +1,7 @@
 {
   "hmtwatches.store - For Him": {
     "in_stock_keys": [],
-    "last_check": "2026-12-31T22:31:16.642989",
+    "last_check": "2026-12-31T22:35:45.023319",
     "last_in_stock_count": 0
   },
   "hmtwatches.in - Mens": {
@@ -12,17 +12,17 @@
       "hmtin:281123127326625",
       "hmtin:291226534571371"
     ],
-    "last_check": "2026-12-31T22:31:19.106092",
+    "last_check": "2026-12-31T22:35:47.083933",
     "last_in_stock_count": 5
   },
   "hmtwatches.store - For Her": {
     "in_stock_keys": [],
-    "last_check": "2026-12-31T22:31:17.085090",
+    "last_check": "2026-12-31T22:35:45.350500",
     "last_in_stock_count": 0
   },
   "hmtwatches.in - Womens": {
     "in_stock_keys": [],
-    "last_check": "2026-12-31T22:31:20.589633",
+    "last_check": "2026-12-31T22:35:48.353464",
     "last_in_stock_count": 0
   },
   "_heartbeat": {
